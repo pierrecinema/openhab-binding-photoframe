@@ -6,6 +6,8 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 **Coming soon:** Nextcloud, Dropbox login and Google Drive support.
 
+> **New in 1.0.0:** runs on openHAB 5.0 and later, including **openHAB 5.3** with Jetty 12 and Jakarta servlets. One JAR for all openHAB 5.x versions, tested on openHAB 5.2.1 and 5.3.0.M6. To update, replace the JAR in the `addons` folder.
+
 **Status:** Version 1.0, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0.M6. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
 
 ## Features (v1.0.0)
@@ -25,6 +27,10 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 ---
 
+https://www.youtube.com/watch?v=YtkXpgQq5wY
+
+---
+
 ![With weather, clock and item values](https://raw.githubusercontent.com/pierrecinema/openhab-binding-photoframe/main/docs/images/slideshow.png)
 ![Only the clock](https://raw.githubusercontent.com/pierrecinema/openhab-binding-photoframe/main/docs/images/slideshow-clock-only.png)
 ![Portrait picture with blurred background](https://raw.githubusercontent.com/pierrecinema/openhab-binding-photoframe/main/docs/images/slideshow-portrait.png)
@@ -37,7 +43,7 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 | Requirement | Notes |
 |----|----|
-| openHAB **5.0 or newer** | does not start on 4.x |
+| openHAB **5.0 or newer** | including 5.3; does not start on 4.x |
 | Java 21+ | bundled with openHAB 5.x |
 | A device with a browser or the openHAB app | a kiosk app is optional |
 
@@ -230,7 +236,7 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Upgrading
 
-1. Remove the old JAR and copy in the new one. Things and items are kept
+1. Remove the old JAR and copy in the new one. Things and items are kept. This is all that is needed to update from 0.0.x to 1.0.0
 2. Reload the slideshow on every screen. On an iPad, close the web app once and open it again
 3. To use `tapPage` on an existing full-screen page, remove `&tap=%2F` from its address
 
