@@ -13,6 +13,7 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 ## Features (v1.0.0)
 
 * **Works in the openHAB apps** on Android and iOS and in any browser, no kiosk app needed
+* **Runs on openHAB 5.0 to 5.3** — one JAR for all openHAB 5.x versions
 * **One folder = one photo frame** — the binding creates the folder, you put pictures in, new pictures appear by themselves
 * **Pictures from a local folder or a shared Dropbox folder**
 * **Tap opens the page you choose** — pick a Main UI page or sitemap from a list, no address needed; it opens on top of the slideshow
@@ -258,7 +259,9 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 ## Changelog
 
 ### Version 1.0.0
-- changed: one JAR for openHAB 5.0 and later, including 5.3 with Jetty 12 and Jakarta servlets
+- changed: one JAR for openHAB 5.0 and later, including openHAB 5.3 with Jetty 12 and Jakarta servlets
+- changed: the Dropbox download uses the HTTP client of Java instead of Jetty
+- tested on openHAB 5.2.1 and 5.3.0.M6
 
 ### Version 0.0.17
 - fixed: the control channel shows the real state after a restart
