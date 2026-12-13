@@ -18,7 +18,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
 /**
- * What the {@link PhotoFrameServlet} needs from a photo frame.
+ * What the {@link FrameRequests} needs from a photo frame.
  *
  * @author Pierrecinema - Initial contribution
  */

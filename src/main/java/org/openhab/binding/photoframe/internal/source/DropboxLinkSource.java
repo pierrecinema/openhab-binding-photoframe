@@ -17,18 +17,19 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
@@ -37,10 +38,6 @@ import java.util.zip.ZipFile;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.Response;
-import org.eclipse.jetty.client.util.InputStreamResponseListener;
-import org.eclipse.jetty.http.HttpStatus;
 
 /**
  * The {@link DropboxLinkSource} reads a shared Dropbox folder without a Dropbox account.
@@ -56,14 +53,15 @@ public class DropboxLinkSource implements ImageSource {
     /** Larger folders should use the Dropbox login, which loads only changed pictures. */
     static final long MAX_ZIP_BYTES = 2L * 1024 * 1024 * 1024;
 
-    private static final int CONNECT_TIMEOUT_MINUTES = 15;
+    /** Time until Dropbox starts to answer; it first has to pack the folder into a ZIP file. */
+    private static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(60);
 
     private final HttpClient httpClient;
     private final String downloadUrl;
     private final Path folder;
 
     /**
-     * @param httpClient shared HTTP client of openHAB
+     * @param httpClient HTTP client that follows redirects
      * @param link shared folder link as copied from Dropbox
      * @param folder local folder that keeps the extracted pictures
      * @throws SourceException if the link is not a shared Dropbox folder link
@@ -112,39 +110,41 @@ public class DropboxLinkSource implements ImageSource {
     }
 
     private void download(Path target) throws SourceException, IOException {
-        InputStreamResponseListener listener = new InputStreamResponseListener();
-        httpClient.newRequest(downloadUrl).followRedirects(true).timeout(CONNECT_TIMEOUT_MINUTES, TimeUnit.MINUTES)
-                .send(listener);
-        Response response;
+        HttpRequest request = HttpRequest.newBuilder(URI.create(downloadUrl)).timeout(ANSWER_TIMEOUT).GET().build();
+        HttpResponse<InputStream> response;
         try {
-            response = listener.get(60, TimeUnit.SECONDS);
+            response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SourceException("Download interrupted", false, e);
-        } catch (TimeoutException | ExecutionException e) {
+        } catch (IOException e) {
             throw new SourceException("Cannot reach Dropbox: " + e.getMessage(), false, e);
         }
 
-        int status = response.getStatus();
-        try (InputStream in = listener.getInputStream()) {
-            if (status == HttpStatus.NOT_FOUND_404 || status == HttpStatus.GONE_410
-                    || status == HttpStatus.FORBIDDEN_403) {
-                throw new SourceException("@text/offline.config-error.dropbox-link-unavailable", true);
-            }
-            if (status == HttpStatus.TOO_MANY_REQUESTS_429 || status >= 500) {
-                throw new SourceException("Dropbox is not available right now (HTTP " + status + ")", false);
-            }
-            if (status != HttpStatus.OK_200) {
-                throw new SourceException("Unexpected answer from Dropbox (HTTP " + status + ")", false);
-            }
-            String type = response.getHeaders().get("Content-Type");
-            if (type != null && type.toLowerCase(Locale.ROOT).startsWith("text/html")) {
-                // Dropbox shows a web page instead of the ZIP, e.g. for a file link or a private folder
-                throw new SourceException("@text/offline.config-error.dropbox-not-folder", true);
-            }
+        try (InputStream in = response.body()) {
+            checkAnswer(response.statusCode(), response.headers().firstValue("Content-Type").orElse(null));
             try (OutputStream out = Files.newOutputStream(target)) {
                 copyLimited(in, out);
             }
+        }
+    }
+
+    /**
+     * Throws a {@link SourceException} with a clear message if Dropbox did not send the ZIP file.
+     */
+    static void checkAnswer(int status, @Nullable String contentType) throws SourceException {
+        if (status == 404 || status == 410 || status == 403) {
+            throw new SourceException("@text/offline.config-error.dropbox-link-unavailable", true);
+        }
+        if (status == 429 || status >= 500) {
+            throw new SourceException("Dropbox is not available right now (HTTP " + status + ")", false);
+        }
+        if (status != 200) {
+            throw new SourceException("Unexpected answer from Dropbox (HTTP " + status + ")", false);
+        }
+        if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("text/html")) {
+            // Dropbox shows a web page instead of the ZIP, e.g. for a file link or a private folder
+            throw new SourceException("@text/offline.config-error.dropbox-not-folder", true);
         }
     }
 

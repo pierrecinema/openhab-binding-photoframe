@@ -14,15 +14,16 @@ package org.openhab.binding.photoframe.internal;
 
 import static org.openhab.binding.photoframe.internal.PhotoFrameBindingConstants.*;
 
-import javax.servlet.ServletException;
+import java.net.http.HttpClient;
+import java.time.Duration;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.photoframe.internal.handler.DropboxBridgeHandler;
 import org.openhab.binding.photoframe.internal.handler.PhotoFrameHandler;
-import org.openhab.binding.photoframe.internal.servlet.PhotoFrameServlet;
+import org.openhab.binding.photoframe.internal.servlet.FrameRequests;
+import org.openhab.binding.photoframe.internal.servlet.ServletPublisher;
 import org.openhab.core.auth.client.oauth2.OAuthFactory;
-import org.openhab.core.io.net.http.HttpClientFactory;
 import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.net.HttpServiceUtil;
 import org.openhab.core.net.NetworkAddressService;
@@ -32,18 +33,15 @@ import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
+import org.osgi.framework.BundleContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
-import org.osgi.service.http.HttpService;
-import org.osgi.service.http.NamespaceException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * The {@link PhotoFrameHandlerFactory} is responsible for creating things and thing
- * handlers. It also registers the servlet that serves the slideshow pages.
+ * handlers. It also publishes the slideshow pages over HTTP.
  *
  * @author Pierrecinema - Initial contribution
  */
@@ -53,37 +51,29 @@ public class PhotoFrameHandlerFactory extends BaseThingHandlerFactory {
 
     private static final int DEFAULT_PORT = 8080;
 
-    private final Logger logger = LoggerFactory.getLogger(PhotoFrameHandlerFactory.class);
     private final OAuthFactory oAuthFactory;
-    private final HttpClientFactory httpClientFactory;
-    private final HttpService httpService;
     private final NetworkAddressService networkAddressService;
     private final ItemRegistry itemRegistry;
-    private final PhotoFrameServlet servlet = new PhotoFrameServlet();
+    private final FrameRequests requests = new FrameRequests();
+    private final ServletPublisher publisher;
+    // The HTTP client of Java is the same in every openHAB version, unlike Jetty (9 up to openHAB 5.2, 12 from 5.3)
+    private final HttpClient httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(30)).build();
 
     @Activate
-    public PhotoFrameHandlerFactory(@Reference OAuthFactory oAuthFactory,
-            @Reference HttpClientFactory httpClientFactory, @Reference HttpService httpService,
+    public PhotoFrameHandlerFactory(BundleContext bundleContext, @Reference OAuthFactory oAuthFactory,
             @Reference NetworkAddressService networkAddressService, @Reference ItemRegistry itemRegistry) {
         this.oAuthFactory = oAuthFactory;
-        this.httpClientFactory = httpClientFactory;
-        this.httpService = httpService;
         this.networkAddressService = networkAddressService;
         this.itemRegistry = itemRegistry;
-        try {
-            httpService.registerServlet(SERVLET_PATH, servlet, null, null);
-        } catch (ServletException | NamespaceException e) {
-            logger.warn("Cannot register the photo frame servlet at {}: {}", SERVLET_PATH, e.getMessage());
-        }
+        this.publisher = new ServletPublisher(bundleContext, requests, SERVLET_PATH);
+        publisher.start();
     }
 
     @Deactivate
     public void deactivate() {
-        try {
-            httpService.unregister(SERVLET_PATH);
-        } catch (IllegalArgumentException e) {
-            // not registered
-        }
+        publisher.stop();
+        httpClient.close();
     }
 
     @Override
@@ -96,10 +86,9 @@ public class PhotoFrameHandlerFactory extends BaseThingHandlerFactory {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
 
         if (THING_TYPE_DROPBOX.equals(thingTypeUID)) {
-            return new DropboxBridgeHandler((Bridge) thing, oAuthFactory, httpClientFactory.getCommonHttpClient());
+            return new DropboxBridgeHandler((Bridge) thing, oAuthFactory, httpClient);
         } else if (THING_TYPE_FRAME.equals(thingTypeUID)) {
-            return new PhotoFrameHandler(thing, servlet, itemRegistry, httpClientFactory.getCommonHttpClient(),
-                    this::defaultBaseUrl);
+            return new PhotoFrameHandler(thing, requests, itemRegistry, httpClient, this::defaultBaseUrl);
         }
 
         return null;

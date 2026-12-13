@@ -12,8 +12,9 @@
  */
 package org.openhab.binding.photoframe.internal.handler;
 
+import java.net.http.HttpClient;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jetty.client.HttpClient;
 import org.openhab.binding.photoframe.internal.config.DropboxConfiguration;
 import org.openhab.core.auth.client.oauth2.OAuthFactory;
 import org.openhab.core.thing.Bridge;

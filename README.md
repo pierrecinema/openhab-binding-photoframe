@@ -31,7 +31,7 @@ The binding requires **openHAB 5.0 or later**. It does not start on openHAB 4.x.
 |---|---|---|
 | ![Portrait picture](docs/images/slideshow-portrait.png) | ![Dashboard widget](docs/images/widget-photoframe-card.png) | ![Thing configuration](docs/images/thing-configuration.png) ![Overlay settings](docs/images/thing-configuration-overlays.png) |
 
-> **Test version:** Versions 0.x are test versions. Local folder and shared Dropbox links work and are tested; Nextcloud, Dropbox login and Google Drive follow.
+> **Version 1.0** runs on openHAB 5.0 and later, including 5.3 with Jetty 12 (tested on 5.2.1 and 5.3.0.M6). Local folder and shared Dropbox links work; Nextcloud, Dropbox login and Google Drive follow.
 > Please report problems and ideas as [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
 
 🇩🇪 Deutsche Anleitung: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
@@ -418,7 +418,6 @@ log:set DEBUG org.openhab.binding.photoframe
 - Nextcloud
 - Dropbox with login
 - Google Drive
-- 1.0: first stable version in the openHAB Marketplace
 - Later: pictures from the IP Camera binding, contribution to the official openHAB add-ons
 
 ## License

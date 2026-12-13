@@ -17,7 +17,7 @@
 
   <artifactId>org.openhab.binding.photoframe</artifactId>
   <!-- Own release version for the marketplace JAR; inside openhab-addons the reactor version is used instead. -->
-  <version>0.0.17</version>
+  <version>1.0.0</version>
 
   <name>openHAB Add-ons :: Bundles :: Photoframe Binding</name>
 
@@ -30,10 +30,16 @@
     <!--
       Same as the add-on reactor defaults, but imports org.openhab.core.* with the range [5.0,6) instead of
       version=!, so the standalone (marketplace) JAR refuses to resolve on openHAB below 5.0 or on a future 6.x.
+      Both servlet APIs are optional: openHAB up to 5.2 has javax.servlet and the OSGi HTTP service, openHAB 5.3
+      has jakarta.servlet and the servlet whiteboard. ServletPublisher uses the one that exists.
+      No servlet contract is required, it would bind the JAR to one servlet version.
     -->
     <oh.bndDefaults><![CDATA[Bundle-SymbolicName: ${project.artifactId}
 Automatic-Module-Name: ${def;bsn}
 Import-Package: \\
+  javax.servlet.*;resolution:=optional,\\
+  jakarta.servlet.*;resolution:=optional;version="[5,7)",\\
+  org.osgi.service.http.*;resolution:=optional,\\
   io.swagger.v3.oas.annotations.*;resolution:=optional,\\
   javax.annotation.security.*;resolution:=optional,\\
   org.eclipse.jdt.annotation.*;resolution:=optional,\\
@@ -50,13 +56,23 @@ Import-Package: \\
   ${bnd.exportpackage}
 -noimportjava: true
 -sources: false
--contract: *
+-contract: !JavaServlet,*
 -includeresource: ${bnd.includeresource}
 -fixupmessages: \\
   'Unused Import-Package instructions';is:=ignore,\\
   'Unused Export-Package instructions';is:=ignore,\\
   ${bnd.fixupmessages}]]></oh.bndDefaults>
   </properties>
+
+  <dependencies>
+    <!-- Only for compiling JakartaFrameServlet; openHAB 5.3 brings jakarta.servlet itself -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.0.0</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
 
   <repositories>
     <repository>

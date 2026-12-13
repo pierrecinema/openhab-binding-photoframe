@@ -6,9 +6,9 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 **Coming soon:** Nextcloud, Dropbox login and Google Drive support.
 
-**Status:** Beta, tested on openHAB 5.2.1. Testers are welcome. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
+**Status:** Version 1.0, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0.M6. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
 
-## Features (v0.0.17)
+## Features (v1.0.0)
 
 * **Works in the openHAB apps** on Android and iOS and in any browser, no kiosk app needed
 * **One folder = one photo frame** — the binding creates the folder, you put pictures in, new pictures appear by themselves
@@ -51,7 +51,7 @@ No rules, no scripts and no extra software on the server are needed.
 
 Install it from the **Add-on Store** (Community Marketplace), or manually:
 
-Download **[org.openhab.binding.photoframe-0.0.17.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v0.0.17/org.openhab.binding.photoframe-0.0.17.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
+Download **[org.openhab.binding.photoframe-1.0.0.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.0.0/org.openhab.binding.photoframe-1.0.0.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
 
 openHAB loads the bundle automatically — no restart needed. Check **Settings → Bindings** to confirm it appears.
 
@@ -64,7 +64,7 @@ Add a **Photoframe** thing (see Configuration below). The binding creates the fo
 ### 3. Install the widget
 
 1. Open **Developer Tools → Widgets** in the MainUI
-2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v0.0.17/photoframe_card.yaml)**
+2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.0.0/photoframe_card.yaml)**
 3. Save
 
 ### 4. Create the full-screen page
@@ -251,6 +251,9 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Changelog
 
+### Version 1.0.0
+- changed: one JAR for openHAB 5.0 and later, including 5.3 with Jetty 12 and Jakarta servlets
+
 ### Version 0.0.17
 - fixed: the control channel shows the real state after a restart
 
@@ -277,7 +280,7 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Resources
 
-https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v0.0.17/org.openhab.binding.photoframe-0.0.17.jar
+https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.0.0/org.openhab.binding.photoframe-1.0.0.jar
 
 Source code: https://github.com/pierrecinema/openhab-binding-photoframe
 

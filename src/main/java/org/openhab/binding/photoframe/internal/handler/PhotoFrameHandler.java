@@ -15,6 +15,7 @@ package org.openhab.binding.photoframe.internal.handler;
 import static org.openhab.binding.photoframe.internal.PhotoFrameBindingConstants.*;
 
 import java.io.IOException;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,13 +36,12 @@ import java.util.stream.Stream;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.HttpClient;
 import org.openhab.binding.photoframe.internal.action.PhotoFrameActions;
 import org.openhab.binding.photoframe.internal.config.FrameConfiguration;
 import org.openhab.binding.photoframe.internal.image.ImageCache;
 import org.openhab.binding.photoframe.internal.servlet.FrameEndpoint;
+import org.openhab.binding.photoframe.internal.servlet.FrameRequests;
 import org.openhab.binding.photoframe.internal.servlet.FrameState;
-import org.openhab.binding.photoframe.internal.servlet.PhotoFrameServlet;
 import org.openhab.binding.photoframe.internal.slideshow.Captions;
 import org.openhab.binding.photoframe.internal.slideshow.NightSchedule;
 import org.openhab.binding.photoframe.internal.slideshow.Slideshow;
@@ -94,7 +94,7 @@ public class PhotoFrameHandler extends BaseThingHandler implements FrameEndpoint
     private static final String CONFIG_WEATHER_ITEMS = "weatherItems";
 
     private final Logger logger = LoggerFactory.getLogger(PhotoFrameHandler.class);
-    private final PhotoFrameServlet servlet;
+    private final FrameRequests servlet;
     private final ItemRegistry itemRegistry;
     private final HttpClient httpClient;
     private final Supplier<String> defaultBaseUrl;
@@ -113,7 +113,7 @@ public class PhotoFrameHandler extends BaseThingHandler implements FrameEndpoint
     private @Nullable ScheduledFuture<?> advanceJob;
     private @Nullable ScheduledFuture<?> nightJob;
 
-    public PhotoFrameHandler(Thing thing, PhotoFrameServlet servlet, ItemRegistry itemRegistry, HttpClient httpClient,
+    public PhotoFrameHandler(Thing thing, FrameRequests servlet, ItemRegistry itemRegistry, HttpClient httpClient,
             Supplier<String> defaultBaseUrl) {
         super(thing);
         this.servlet = servlet;

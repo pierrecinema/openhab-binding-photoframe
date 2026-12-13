@@ -15,7 +15,7 @@ Title: `Photoframe Binding: photo frame inside the openHAB app, no kiosk app nee
 | Tag for the add-on type | `binding` |
 | Tag for the maturity | `beta` for 0.x, `stable` from 1.0 |
 | Tag `published`, otherwise the entry is hidden in the add-on store | Done: https://community.openhab.org/t/photoframe-binding-5-1-3-0-6-0-0-0/170833 |
-| Runs on the stated openHAB versions | openHAB 5.0 and later, enforced by the import range in `pom.xml` |
+| Runs on the stated openHAB versions | openHAB 5.0 and later, enforced by the import range in `pom.xml`; title range `[5.0.0.0;6.0.0.0)` from 1.0.0, which also runs on 5.3 |
 | `addon.xml`, thing XML, EPL-2.0 license, translations | In the repository |
 | Static code analysis | Runs in the release workflow |
 

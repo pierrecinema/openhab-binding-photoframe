@@ -117,4 +117,18 @@ class DropboxLinkSourceTest {
         }
         return zip;
     }
+
+    @Test
+    void answersOfDropboxAreChecked() throws SourceException {
+        DropboxLinkSource.checkAnswer(200, "application/zip");
+        DropboxLinkSource.checkAnswer(200, null);
+
+        SourceException gone = assertThrows(SourceException.class, () -> DropboxLinkSource.checkAnswer(404, null));
+        assertTrue(gone.isConfigurationError(), "a removed link is a configuration error");
+        SourceException busy = assertThrows(SourceException.class, () -> DropboxLinkSource.checkAnswer(503, null));
+        assertFalse(busy.isConfigurationError(), "Dropbox being down is not a configuration error");
+        SourceException page = assertThrows(SourceException.class,
+                () -> DropboxLinkSource.checkAnswer(200, "text/html; charset=utf-8"));
+        assertTrue(page.isConfigurationError(), "a web page instead of the ZIP means a wrong link");
+    }
 }
