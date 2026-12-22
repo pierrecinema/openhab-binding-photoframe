@@ -21,6 +21,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
@@ -30,6 +31,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
@@ -56,9 +60,17 @@ public class DropboxLinkSource implements ImageSource {
     /** Time until Dropbox starts to answer; it first has to pack the folder into a ZIP file. */
     private static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(60);
 
+    /** Time for the whole download; the timeout of the request only covers the time until the answer starts. */
+    private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(15);
+
+    private static final String TEMP_SUFFIX = ".tmp";
+
     private final HttpClient httpClient;
     private final String downloadUrl;
     private final Path folder;
+
+    private volatile boolean cancelled;
+    private volatile @Nullable InputStream running;
 
     /**
      * @param httpClient HTTP client that follows redirects
@@ -77,7 +89,8 @@ public class DropboxLinkSource implements ImageSource {
         Path zip = null;
         try {
             Files.createDirectories(folder);
-            zip = Files.createTempFile(folder, "download", ".zip.tmp");
+            deleteTempFiles(folder);
+            zip = Files.createTempFile(folder, "download", ".zip" + TEMP_SUFFIX);
             download(zip);
             return extract(zip, folder);
         } catch (ZipException e) {
@@ -109,6 +122,28 @@ public class DropboxLinkSource implements ImageSource {
         return 60;
     }
 
+    @Override
+    public void cancel() {
+        cancelled = true;
+        InputStream in = running;
+        if (in != null) {
+            closeQuietly(in);
+        }
+    }
+
+    /**
+     * Deletes what a download left behind that was stopped halfway, e.g. because openHAB was shut down.
+     */
+    static void deleteTempFiles(Path folder) throws IOException {
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : (Iterable<Path>) files::iterator) {
+                if (file.toString().endsWith(TEMP_SUFFIX)) {
+                    Files.deleteIfExists(file);
+                }
+            }
+        }
+    }
+
     private void download(Path target) throws SourceException, IOException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(downloadUrl)).timeout(ANSWER_TIMEOUT).GET().build();
         HttpResponse<InputStream> response;
@@ -123,9 +158,47 @@ public class DropboxLinkSource implements ImageSource {
 
         try (InputStream in = response.body()) {
             checkAnswer(response.statusCode(), response.headers().firstValue("Content-Type").orElse(null));
-            try (OutputStream out = Files.newOutputStream(target)) {
+            save(in, target, DOWNLOAD_TIMEOUT);
+        }
+    }
+
+    /**
+     * Saves the download. A connection that delivers nothing any more would block forever, so the stream is closed
+     * when the time is over or when the source is cancelled.
+     */
+    void save(InputStream in, Path target, Duration timeout) throws SourceException, IOException {
+        running = in;
+        AtomicBoolean timedOut = new AtomicBoolean();
+        CompletableFuture<Void> guard = CompletableFuture.runAsync(() -> {
+            timedOut.set(true);
+            closeQuietly(in);
+        }, CompletableFuture.delayedExecutor(timeout.toMillis(), TimeUnit.MILLISECONDS));
+        try (OutputStream out = Files.newOutputStream(target)) {
+            if (!cancelled) {
                 copyLimited(in, out);
             }
+        } catch (IOException e) {
+            if (!cancelled && !timedOut.get()) {
+                throw e;
+            }
+        } finally {
+            running = null;
+            guard.cancel(false);
+        }
+        // Closing the stream can also look like its normal end
+        if (cancelled) {
+            throw new SourceException("Download cancelled", false);
+        }
+        if (timedOut.get()) {
+            throw new SourceException("The download from Dropbox took too long", false);
+        }
+    }
+
+    private static void closeQuietly(InputStream in) {
+        try {
+            in.close();
+        } catch (IOException e) {
+            // the download is given up anyway
         }
     }
 
@@ -176,8 +249,14 @@ public class DropboxLinkSource implements ImageSource {
                 if (entry.isDirectory() || name == null || !ImageSource.isSupported(name) || !names.add(name)) {
                     continue;
                 }
-                Path file = folder.resolve(name);
-                Path temp = Files.createTempFile(folder, "picture", ".tmp");
+                Path file;
+                try {
+                    file = folder.resolve(name);
+                } catch (InvalidPathException e) {
+                    // The name is not possible on this system, the other pictures still are
+                    continue;
+                }
+                Path temp = Files.createTempFile(folder, "picture", TEMP_SUFFIX);
                 try (InputStream in = zipFile.getInputStream(entry)) {
                     Files.copy(in, temp, StandardCopyOption.REPLACE_EXISTING);
                     String version = Files.size(temp) + "-" + crc(temp);

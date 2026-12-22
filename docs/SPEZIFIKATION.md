@@ -290,6 +290,7 @@ Geschätzter Aufwand: etwa 4–5 Arbeitstage.
 | 0.0.16 | – | Items unter dem Wetterblock (`weatherItems`) |
 | 0.0.17 | – | `control` zeigt nach einem Neustart den richtigen Zustand |
 | **1.0.0** | – | Eine JAR für openHAB 5.0 bis 5.3: Java-HTTP-Client statt Jetty, Diashow-Seite mit javax- und jakarta-Servlet |
+| 1.1.0 | – | Korrekturen: Token bei Things aus Textdateien, Speicherbedarf großer Fotos, hängende Dropbox-Downloads, Diashow-Seite |
 | offen | M5 | Dropbox mit Login (Bridge erscheint erst hier) |
 | offen | M3 | Google Drive (Link + API-Key) |
 | 0.1.0 | M6 | entfallen, direkt 1.0.0 |

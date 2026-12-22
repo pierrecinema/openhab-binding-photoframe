@@ -27,6 +27,8 @@ import org.openhab.core.auth.client.oauth2.OAuthFactory;
 import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.net.HttpServiceUtil;
 import org.openhab.core.net.NetworkAddressService;
+import org.openhab.core.storage.Storage;
+import org.openhab.core.storage.StorageService;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingTypeUID;
@@ -50,10 +52,12 @@ import org.osgi.service.component.annotations.Reference;
 public class PhotoFrameHandlerFactory extends BaseThingHandlerFactory {
 
     private static final int DEFAULT_PORT = 8080;
+    private static final String TOKEN_STORAGE = "org.openhab.binding.photoframe.tokens";
 
     private final OAuthFactory oAuthFactory;
     private final NetworkAddressService networkAddressService;
     private final ItemRegistry itemRegistry;
+    private final Storage<String> tokens;
     private final FrameRequests requests = new FrameRequests();
     private final ServletPublisher publisher;
     // The HTTP client of Java is the same in every openHAB version, unlike Jetty (9 up to openHAB 5.2, 12 from 5.3)
@@ -62,10 +66,12 @@ public class PhotoFrameHandlerFactory extends BaseThingHandlerFactory {
 
     @Activate
     public PhotoFrameHandlerFactory(BundleContext bundleContext, @Reference OAuthFactory oAuthFactory,
-            @Reference NetworkAddressService networkAddressService, @Reference ItemRegistry itemRegistry) {
+            @Reference NetworkAddressService networkAddressService, @Reference ItemRegistry itemRegistry,
+            @Reference StorageService storageService) {
         this.oAuthFactory = oAuthFactory;
         this.networkAddressService = networkAddressService;
         this.itemRegistry = itemRegistry;
+        this.tokens = storageService.getStorage(TOKEN_STORAGE);
         this.publisher = new ServletPublisher(bundleContext, requests, SERVLET_PATH);
         publisher.start();
     }
@@ -73,7 +79,8 @@ public class PhotoFrameHandlerFactory extends BaseThingHandlerFactory {
     @Deactivate
     public void deactivate() {
         publisher.stop();
-        httpClient.close();
+        // close() would wait for a running download
+        httpClient.shutdownNow();
     }
 
     @Override
@@ -88,7 +95,7 @@ public class PhotoFrameHandlerFactory extends BaseThingHandlerFactory {
         if (THING_TYPE_DROPBOX.equals(thingTypeUID)) {
             return new DropboxBridgeHandler((Bridge) thing, oAuthFactory, httpClient);
         } else if (THING_TYPE_FRAME.equals(thingTypeUID)) {
-            return new PhotoFrameHandler(thing, requests, itemRegistry, httpClient, this::defaultBaseUrl);
+            return new PhotoFrameHandler(thing, requests, itemRegistry, httpClient, tokens, this::defaultBaseUrl);
         }
 
         return null;

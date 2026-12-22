@@ -12,9 +12,9 @@
  */
 package org.openhab.binding.photoframe.internal.image;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,12 +52,15 @@ public class ImageCache {
     static final int MAX_ORIGINAL_BYTES = 60 * 1024 * 1024;
 
     private static final String SUFFIX = ".jpg";
+    private static final String TEMP_SUFFIX = ".tmp";
 
     private final Path directory;
     private final ImageSource source;
     private final int maxSize;
     private final long maxBytes;
     private final Map<String, Object> locks = new ConcurrentHashMap<>();
+    /** Pictures that cannot be converted, so that a damaged file is not tried again with every request. */
+    private final Set<String> broken = ConcurrentHashMap.newKeySet();
 
     public ImageCache(Path directory, ImageSource source, int maxSize, long maxBytes) throws IOException {
         this.directory = directory;
@@ -65,6 +68,8 @@ public class ImageCache {
         this.maxSize = maxSize;
         this.maxBytes = maxBytes;
         Files.createDirectories(directory);
+        // left behind when openHAB was stopped during a conversion
+        files(TEMP_SUFFIX).forEach(ImageCache::deleteQuietly);
     }
 
     /**
@@ -91,6 +96,9 @@ public class ImageCache {
             touch(file);
             return file;
         }
+        if (broken.contains(key)) {
+            throw new IOException("Picture " + image.name() + " is damaged or not supported");
+        }
         Object lock = Objects.requireNonNull(locks.computeIfAbsent(key, k -> new Object()));
         synchronized (lock) {
             try {
@@ -104,11 +112,10 @@ public class ImageCache {
                 if (data.length > MAX_ORIGINAL_BYTES) {
                     throw new IOException("Picture " + image.name() + " is larger than 60 MB");
                 }
-                Path temp = Files.createTempFile(directory, key, ".tmp");
+                byte[] converted = convert(image, key, data);
+                Path temp = Files.createTempFile(directory, key, TEMP_SUFFIX);
                 try {
-                    try (OutputStream out = Files.newOutputStream(temp)) {
-                        ImageProcessor.process(data, maxSize, out);
-                    }
+                    Files.write(temp, converted);
                     Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
                 } finally {
                     Files.deleteIfExists(temp);
@@ -121,12 +128,24 @@ public class ImageCache {
         return file;
     }
 
+    private byte[] convert(SourceImage image, String key, byte[] data) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            ImageProcessor.process(data, maxSize, out);
+        } catch (IOException | RuntimeException e) { // damaged files also cause runtime exceptions in the JDK
+            broken.add(key);
+            throw new IOException("Picture " + image.name() + " cannot be converted: " + e.getMessage(), e);
+        }
+        return out.toByteArray();
+    }
+
     /**
      * Deletes cached pictures that no longer belong to the given pictures (removed or changed pictures).
      */
     public void retain(Collection<SourceImage> images) {
         Set<String> keep = images.stream().map(i -> key(i) + SUFFIX).collect(Collectors.toSet());
-        for (Path file : files()) {
+        broken.removeIf(key -> !keep.contains(key + SUFFIX));
+        for (Path file : files(SUFFIX)) {
             Path name = file.getFileName();
             if (name != null && !keep.contains(name.toString())) {
                 deleteQuietly(file);
@@ -138,7 +157,7 @@ public class ImageCache {
      * Deletes the least recently used pictures while the cache is larger than its limit.
      */
     void enforceLimit() {
-        List<Path> files = files();
+        List<Path> files = files(SUFFIX);
         long total = files.stream().mapToLong(ImageCache::size).sum();
         if (total <= maxBytes) {
             return;
@@ -153,10 +172,10 @@ public class ImageCache {
         }
     }
 
-    private List<Path> files() {
+    private List<Path> files(String suffix) {
         List<Path> result = new ArrayList<>();
         try (Stream<Path> stream = Files.list(directory)) {
-            stream.filter(p -> p.toString().endsWith(SUFFIX)).forEach(result::add);
+            stream.filter(p -> p.toString().endsWith(suffix)).forEach(result::add);
         } catch (IOException e) {
             // empty or missing cache directory
         }

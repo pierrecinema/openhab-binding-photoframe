@@ -14,6 +14,7 @@ package org.openhab.binding.photoframe.internal.source;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -22,6 +23,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The {@link LocalFolderSource} reads the pictures of a folder on the openHAB server. Sub folders are ignored.
@@ -31,6 +34,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 @NonNullByDefault
 public class LocalFolderSource implements ImageSource {
 
+    private final Logger logger = LoggerFactory.getLogger(LocalFolderSource.class);
     private final Path folder;
 
     public LocalFolderSource(Path folder) {
@@ -53,14 +57,21 @@ public class LocalFolderSource implements ImageSource {
                 if (fileName == null || !ImageSource.isSupported(fileName.toString())) {
                     continue;
                 }
-                BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
+                BasicFileAttributes attributes;
+                try {
+                    attributes = Files.readAttributes(file, BasicFileAttributes.class);
+                } catch (IOException e) {
+                    // One file must not stop the frame, e.g. a broken link or a file that was just deleted
+                    logger.debug("Picture {} is skipped: {}", file, e.toString());
+                    continue;
+                }
                 if (attributes.isRegularFile()) {
                     String name = fileName.toString();
                     images.add(new SourceImage(name, name,
                             attributes.lastModifiedTime().toMillis() + "-" + attributes.size()));
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | UncheckedIOException e) {
             throw new SourceException("Cannot read folder " + folder + ": " + e.getMessage(), false, e);
         }
         return images;

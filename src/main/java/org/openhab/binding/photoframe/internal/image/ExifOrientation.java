@@ -80,10 +80,11 @@ public final class ExifOrientation {
             return NORMAL;
         }
         long ifdOffset = readInt(data, tiff + 4, bigEndian);
-        int ifd = (int) (tiff + ifdOffset);
-        if (ifdOffset < 8 || ifd + 2 > end) {
+        // Compared as long: a damaged file can contain an offset that does not fit into an int
+        if (ifdOffset < 8 || tiff + ifdOffset + 2 > end) {
             return NORMAL;
         }
+        int ifd = (int) (tiff + ifdOffset);
         int count = readShort(data, ifd, bigEndian);
         for (int i = 0; i < count; i++) {
             int entry = ifd + 2 + i * 12;

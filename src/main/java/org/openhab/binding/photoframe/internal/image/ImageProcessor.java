@@ -25,8 +25,11 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -39,6 +42,9 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
  */
 @NonNullByDefault
 public final class ImageProcessor {
+
+    /** Pictures with more pixels are read in a lower resolution, 25 megapixels need about 75 MB of memory. */
+    static final long MAX_PIXELS = 25_000_000;
 
     private static final float JPEG_QUALITY = 0.85f;
     private static final ReentrantLock LOCK = new ReentrantLock();
@@ -57,15 +63,42 @@ public final class ImageProcessor {
     public static void process(byte[] data, int maxSize, OutputStream out) throws IOException {
         LOCK.lock();
         try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(data));
-            if (image == null) {
-                throw new IOException("Unsupported picture format");
-            }
-            BufferedImage result = scale(orient(image, ExifOrientation.read(data)), maxSize);
+            // Scaled down first, so that only the small picture is copied for turning it
+            BufferedImage result = orient(scale(read(data), maxSize), ExifOrientation.read(data));
             writeJpeg(result, out);
         } finally {
             LOCK.unlock();
         }
+    }
+
+    private static BufferedImage read(byte[] data) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw new IOException("Unsupported picture format");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                ImageReadParam param = reader.getDefaultReadParam();
+                int step = readStep(reader.getWidth(0), reader.getHeight(0));
+                param.setSourceSubsampling(step, step, 0, 0);
+                return reader.read(0, param);
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    /**
+     * Returns n to read only every n-th pixel and row, so that at most {@link #MAX_PIXELS} are kept in memory.
+     */
+    static int readStep(int width, int height) {
+        int step = 1;
+        while ((long) (width / step) * (height / step) > MAX_PIXELS) {
+            step++;
+        }
+        return step;
     }
 
     /**

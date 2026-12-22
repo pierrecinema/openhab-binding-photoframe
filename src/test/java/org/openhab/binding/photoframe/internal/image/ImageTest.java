@@ -181,4 +181,36 @@ class ImageTest {
         out.write(jpeg, 2, jpeg.length - 2);
         return out.toByteArray();
     }
+
+    @Test
+    void largePicturesAreReadInLowerResolution() {
+        assertEquals(1, ImageProcessor.readStep(4000, 3000), "12 megapixels are read completely");
+        assertEquals(2, ImageProcessor.readStep(8160, 6120), "50 megapixels");
+        assertEquals(3, ImageProcessor.readStep(12000, 9000), "108 megapixels");
+    }
+
+    @Test
+    void damagedExifOffsetIsIgnored() {
+        byte[] data = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE1, 0, 16, 'E', 'x', 'i', 'f', 0, 0, 'M', 'M',
+                0, 42, (byte) 0x90, 0, 0, 0 };
+        assertEquals(ExifOrientation.NORMAL, ExifOrientation.read(data));
+    }
+
+    @Test
+    void damagedPictureIsTriedOnlyOnce(@TempDir Path dir) throws Exception {
+        Path cacheDir = Files.createDirectory(dir.resolve("cache"));
+        Files.writeString(cacheDir.resolve("old.tmp"), "x");
+        Files.writeString(dir.resolve("bad.jpg"), "no picture");
+        LocalFolderSource source = new LocalFolderSource(dir);
+        ImageCache cache = new ImageCache(cacheDir, source, 1920, 1_000_000);
+        assertFalse(Files.exists(cacheDir.resolve("old.tmp")), "rest of a stopped conversion is deleted");
+
+        SourceImage bad = source.list().get(0);
+        assertThrows(IOException.class, () -> cache.get(bad));
+        // Would work now, but the version did not change, so the file is not read again
+        BufferedImage image = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
+        ImageIO.write(image, "jpg", dir.resolve("bad.jpg").toFile());
+        assertThrows(IOException.class, () -> cache.get(bad));
+        assertTrue(Files.exists(cache.get(new SourceImage(bad.id(), bad.name(), "changed"))));
+    }
 }

@@ -13,6 +13,7 @@
 package org.openhab.binding.photoframe.internal.handler;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 
@@ -22,8 +23,12 @@ import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.RawType;
 import org.openhab.core.library.types.StringType;
+import org.openhab.core.transform.TransformationHelper;
+import org.openhab.core.transform.TransformationService;
 import org.openhab.core.types.StateOption;
 import org.openhab.core.types.UnDefType;
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceReference;
 
 /**
  * Tests for the overlay settings of {@link PhotoFrameHandler}.
@@ -74,5 +79,36 @@ class OverlayItemsTest {
         assertEquals("data:image/png;base64,AQID",
                 PhotoFrameHandler.imageData(new RawType(new byte[] { 1, 2, 3 }, "image/png")));
         assertNull(PhotoFrameHandler.imageData(new StringType("Bewölkt")));
+    }
+
+    @Test
+    void failedTransformationShowsThePlainState() {
+        assertEquals("OPEN", PhotoFrameHandler.transformState(new StringType("OPEN"), "MAP(missing.map):%s"));
+        assertEquals("–", PhotoFrameHandler.transformState(UnDefType.NULL, "MAP(missing.map):%s"));
+    }
+
+    @Test
+    void tokenSurvivesARestart() {
+        assertEquals("property", PhotoFrameHandler.findToken("property", "stored"));
+        assertEquals("stored", PhotoFrameHandler.findToken(null, "stored"), "thing from a text file");
+        assertEquals(24, PhotoFrameHandler.findToken(null, null).length(), "new frame");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void transformedTextIsShown() throws Exception {
+        TransformationService map = (function, source) -> "de.map".equals(function) && "OPEN".equals(source) ? "offen"
+                : null;
+        ServiceReference<TransformationService> reference = mock(ServiceReference.class);
+        when(reference.getProperty(TransformationService.SERVICE_PROPERTY_NAME)).thenReturn("MAP");
+        BundleContext bundleContext = mock(BundleContext.class);
+        when(bundleContext.getService(reference)).thenReturn(map);
+        TransformationHelper helper = new TransformationHelper(bundleContext);
+        helper.setTransformationService(reference);
+        try {
+            assertEquals("offen", PhotoFrameHandler.transformState(new StringType("OPEN"), "MAP(de.map):%s"));
+        } finally {
+            helper.unsetTransformationService(reference);
+        }
     }
 }

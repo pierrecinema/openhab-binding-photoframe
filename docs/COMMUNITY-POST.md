@@ -6,11 +6,11 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 **Coming soon:** Nextcloud, Dropbox login and Google Drive support.
 
-> **New in 1.0.0:** runs on openHAB 5.0 and later, including **openHAB 5.3** with Jetty 12 and Jakarta servlets. One JAR for all openHAB 5.x versions, tested on openHAB 5.2.1 and 5.3.0.M6. To update, replace the JAR in the `addons` folder.
+> **New in 1.1.0:** many corrections. The slideshow address stays the same after a restart, also for things in text files, large pictures need much less memory, and a stuck Dropbox download no longer blocks the frame. To update, replace the JAR in the `addons` folder.
 
-**Status:** Version 1.0, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0.M6. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
+**Status:** Version 1.1, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
 
-## Features (v1.0.0)
+## Features (v1.1.0)
 
 * **Works in the openHAB apps** on Android and iOS and in any browser, no kiosk app needed
 * **Runs on openHAB 5.0 to 5.3** — one JAR for all openHAB 5.x versions
@@ -58,7 +58,7 @@ No rules, no scripts and no extra software on the server are needed.
 
 Install it from the **Add-on Store** (Community Marketplace), or manually:
 
-Download **[org.openhab.binding.photoframe-1.0.0.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.0.0/org.openhab.binding.photoframe-1.0.0.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
+Download **[org.openhab.binding.photoframe-1.1.0.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.0/org.openhab.binding.photoframe-1.1.0.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
 
 openHAB loads the bundle automatically — no restart needed. Check **Settings → Bindings** to confirm it appears.
 
@@ -71,7 +71,7 @@ Add a **Photoframe** thing (see Configuration below). The binding creates the fo
 ### 3. Install the widget
 
 1. Open **Developer Tools → Widgets** in the MainUI
-2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.0.0/photoframe_card.yaml)**
+2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.0/photoframe_card.yaml)**
 3. Save
 
 ### 4. Create the full-screen page
@@ -237,7 +237,7 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Upgrading
 
-1. Remove the old JAR and copy in the new one. Things and items are kept. This is all that is needed to update from 0.0.x to 1.0.0
+1. Remove the old JAR and copy in the new one. Things and items are kept. This is all that is needed to update. If your thing is in a text file, copy the slideshow address once more after the update to 1.1.0
 2. Reload the slideshow on every screen. On an iPad, close the web app once and open it again
 3. To use `tapPage` on an existing full-screen page, remove `&tap=%2F` from its address
 
@@ -257,6 +257,16 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 ---
 
 ## Changelog
+
+### Version 1.1.0
+- fixed: the slideshow address of things in text files changed with every restart
+- fixed: large pictures needed too much memory
+- fixed: a stuck Dropbox download blocked the frame
+- fixed: one unusual file name or damaged picture could stop the slideshow
+- fixed: black edge in fill mode, black screen when changing pictures quickly
+- fixed: items with a transformation show the transformed text
+- fixed: the next tap opens the chosen page again
+- security: script addresses are not accepted as tap address
 
 ### Version 1.0.0
 - changed: one JAR for openHAB 5.0 and later, including openHAB 5.3 with Jetty 12 and Jakarta servlets
@@ -289,7 +299,7 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Resources
 
-https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.0.0/org.openhab.binding.photoframe-1.0.0.jar
+https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.0/org.openhab.binding.photoframe-1.1.0.jar
 
 Source code: https://github.com/pierrecinema/openhab-binding-photoframe
 

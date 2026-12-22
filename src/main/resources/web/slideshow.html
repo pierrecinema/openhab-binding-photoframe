@@ -98,12 +98,15 @@
   var query = location.search;
 
   // Returns a parameter of the page address (works without URLSearchParams in old web views)
+  function decode(text) {
+    try { return decodeURIComponent(text); } catch (e) { return text; } // e.g. a single % in the address
+  }
   function param(name) {
     var parts = query.substring(1).split('&');
     for (var i = 0; i < parts.length; i++) {
       var kv = parts[i].split('=');
-      if (decodeURIComponent(kv[0]) === name) {
-        return decodeURIComponent((kv.slice(1).join('=') || '').replace(/\+/g, ' '));
+      if (decode(kv[0]) === name) {
+        return decode((kv.slice(1).join('=') || '').replace(/\+/g, ' '));
       }
     }
     return null;
@@ -116,6 +119,8 @@
   var shownKey = null;
   var shownSeq = -1;
   var loadingKey = null;
+  var failedKey = null;
+  var failedUntil = 0;
   var wakeUntil = 0;
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var transitions = ['FADE', 'SLIDE', 'WIPE', 'ZOOM'];
@@ -186,6 +191,8 @@
 
   function show(image, seq) {
     if (loadingKey === image.key) { return; }
+    // A damaged picture: the one before stays, without asking for it every second
+    if (failedKey === image.key && Date.now() < failedUntil) { return; }
     loadingKey = image.key;
     var probe = new Image();
     probe.onload = function () {
@@ -193,7 +200,11 @@
       if (!state || !state.image || state.image.key !== image.key) { return; }
       swap(image, seq, probe.naturalWidth / probe.naturalHeight);
     };
-    probe.onerror = function () { loadingKey = null; };
+    probe.onerror = function () {
+      loadingKey = null;
+      failedKey = image.key;
+      failedUntil = Date.now() + 30000;
+    };
     probe.src = imageUrl(image.key);
   }
 
@@ -211,7 +222,8 @@
     var next = slides[1 - active];
     var prev = slides[active];
     var url = imageUrl(image.key);
-    next.className = 'slide ' + fitClass(ratio);
+    var fit = fitClass(ratio);
+    next.className = 'slide ' + fit;
     next.querySelector('.bg').src = url;
     var fg = next.querySelector('.fg');
     fg.src = url;
@@ -226,7 +238,7 @@
       // The caption changes when the new picture is fully visible
       $('caption').textContent = image.caption || '';
     });
-    kenBurns(fg, settings, duration);
+    kenBurns(fg, settings, fit, duration);
 
     shownKey = image.key;
     shownSeq = seq;
@@ -274,6 +286,8 @@
     };
     resetStyle(next);
     resetStyle(prev);
+    // Its own transition may still have been running; without this the screen would turn black for a moment
+    prev.classList.add('visible');
     var start = TRANSITION_START[type];
     if (duration <= 0 || !start) { finish(); return; }
 
@@ -291,13 +305,16 @@
     setTimeout(finish, duration + 60);
   }
 
-  function kenBurns(fg, settings, transitionMs) {
+  function kenBurns(fg, settings, fit, transitionMs) {
     fg.getAnimations && fg.getAnimations().forEach(function (a) { a.cancel(); });
     if (!settings.kenBurns || reducedMotion || !fg.animate) { return; }
     var r = function () { return (Math.random() * 2 - 1) * 3; };
     var zoomIn = Math.random() < 0.5;
-    var from = 'scale(' + (zoomIn ? 1.0 : 1.12) + ') translate(' + r() + '%, ' + r() + '%)';
-    var to = 'scale(' + (zoomIn ? 1.12 : 1.0) + ') translate(' + r() + '%, ' + r() + '%)';
+    // A picture that fills the screen needs some zoom all the time, otherwise moving it shows a black edge
+    var small = fit === 'fit-fill' ? 1.08 : 1.0;
+    var big = small + 0.12;
+    var from = 'scale(' + (zoomIn ? small : big) + ') translate(' + r() + '%, ' + r() + '%)';
+    var to = 'scale(' + (zoomIn ? big : small) + ') translate(' + r() + '%, ' + r() + '%)';
     fg.animate([{ transform: from }, { transform: to }],
       { duration: settings.interval * 1000 + transitionMs + 2000, easing: 'linear', fill: 'forwards' });
   }
@@ -394,7 +411,15 @@
   var appOpen = false;
   var appLastActivity = 0;
   var closeTimer = null;
+  // Address of the opened page before the first touch in it, null until then
+  var appStart = null;
 
+  // Such an address would run a script with the rights of openHAB
+  function isScript(url) {
+    var a = document.createElement('a');
+    a.href = url;
+    return ['javascript:', 'data:', 'vbscript:'].indexOf(a.protocol) >= 0;
+  }
   function isSameServer(url) {
     var a = document.createElement('a');
     a.href = url;
@@ -406,6 +431,13 @@
     return isNaN(value) ? 120 : value;
   }
   function appActivity() { appLastActivity = Date.now(); }
+  function appAddress() {
+    try { return $('appFrame').contentWindow.location.href; } catch (e) { return null; }
+  }
+  function loadApp(url) {
+    appStart = null;
+    $('appFrame').src = url;
+  }
   // The close button would cover the openHAB page, so it leaves after a moment. Without automatic return it is
   // the only way back and stays.
   function showClose() {
@@ -424,7 +456,7 @@
     var frame = $('appFrame');
     if (frame.getAttribute('data-src') !== url) {
       frame.setAttribute('data-src', url);
-      frame.src = url;
+      loadApp(url);
     }
     $('app').style.display = 'block';
     appOpen = true;
@@ -434,6 +466,8 @@
   function closeApp() {
     $('app').style.display = 'none';
     appOpen = false;
+    // The next tap opens the chosen page again, not the page somebody went to
+    if (appStart !== null && appAddress() !== appStart) { loadApp($('appFrame').getAttribute('data-src')); }
   }
   // When the slideshow is embedded in a page, browsers block app addresses inside the frame
   function openExternal(url) {
@@ -446,8 +480,12 @@
   $('appFrame').addEventListener('load', function () {
     try {
       var doc = $('appFrame').contentWindow.document;
+      var touched = function () {
+        if (appStart === null) { appStart = appAddress(); }
+        appActivity();
+      };
       ['touchstart', 'pointerdown', 'mousedown', 'keydown', 'wheel', 'scroll'].forEach(function (ev) {
-        doc.addEventListener(ev, appActivity, true);
+        doc.addEventListener(ev, ev === 'scroll' ? appActivity : touched, true);
       });
     } catch (e) {
       // another server: no idle detection possible, the close button still works
@@ -470,6 +508,7 @@
       return;
     }
     var tapUrl = deviceTapUrl || (state && state.settings.tapUrl);
+    if (tapUrl && isScript(tapUrl)) { return; }
     if (tapUrl) {
       if (isSameServer(tapUrl)) { openApp(tapUrl); } else { openExternal(tapUrl); }
       return;

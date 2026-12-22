@@ -47,6 +47,13 @@ public interface ImageSource {
     int defaultRefreshMinutes();
 
     /**
+     * Stops a running {@link #list()}, because the source is not used any more.
+     */
+    default void cancel() {
+        // reading a local folder is quick
+    }
+
+    /**
      * Returns true if the file name has a supported picture extension.
      */
     static boolean isSupported(String fileName) {
