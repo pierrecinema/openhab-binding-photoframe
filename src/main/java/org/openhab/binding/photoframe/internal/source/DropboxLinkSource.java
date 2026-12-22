@@ -290,7 +290,7 @@ public class DropboxLinkSource implements ImageSource {
         while (name.startsWith("/")) {
             name = name.substring(1);
         }
-        if (name.isEmpty() || name.contains("/") || name.equals("..") || name.startsWith(".")) {
+        if (name.isEmpty() || name.contains("/") || "..".equals(name) || name.startsWith(".")) {
             return null;
         }
         return name;
@@ -308,7 +308,7 @@ public class DropboxLinkSource implements ImageSource {
         }
         String host = uri.getHost() != null ? uri.getHost().toLowerCase(Locale.ROOT) : "";
         String path = uri.getPath() != null ? uri.getPath() : "";
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || !(host.equals("dropbox.com") || host.endsWith(".dropbox.com"))
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || !("dropbox.com".equals(host) || host.endsWith(".dropbox.com"))
                 || !(path.startsWith("/scl/fo/") || path.startsWith("/sh/"))) {
             throw new SourceException("@text/offline.config-error.dropbox-link-invalid", true);
         }

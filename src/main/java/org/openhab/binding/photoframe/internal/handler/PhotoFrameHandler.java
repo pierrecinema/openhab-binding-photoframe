@@ -311,14 +311,14 @@ public class PhotoFrameHandler extends BaseThingHandler implements FrameEndpoint
     }
 
     private synchronized void refreshFailed(ImageSource source, ThingStatusDetail detail, @Nullable String message) {
-        if (source == this.source) {
+        if (source.equals(this.source)) {
             updateStatus(ThingStatus.OFFLINE, detail, message);
         }
     }
 
     private synchronized void showImages(ImageSource source, List<SourceImage> images) {
         ImageCache cache = this.cache;
-        if (cache == null || source != this.source) {
+        if (cache == null || !source.equals(this.source)) {
             // The settings changed while the folder was read
             return;
         }
