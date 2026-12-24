@@ -23,7 +23,7 @@ Everything runs inside the binding: no scripts, no ImageMagick, no cron jobs, no
 
 The binding requires **openHAB 5.0 or later**. It does not start on openHAB 4.x.
 
-Community and Support: https://community.openhab.org/t/photoframe-binding-5-0-0-0-6-0-0-0/170833/3
+Community and Support: https://community.openhab.org/t/photoframe-binding-5-0-0-0-6-0-0-0/170833
 
 | With weather, clock and item values | Only the clock |
 |---|---|
