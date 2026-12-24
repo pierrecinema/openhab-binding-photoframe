@@ -10,7 +10,7 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 **Status:** Version 1.1, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
 
-## Features (v1.1.0)
+## Features (v1.1.1)
 
 * **Works in the openHAB apps** on Android and iOS and in any browser, no kiosk app needed
 * **Runs on openHAB 5.0 to 5.3** — one JAR for all openHAB 5.x versions
@@ -19,6 +19,7 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 * **Tap opens the page you choose** — pick a Main UI page or sitemap from a list, no address needed; it opens on top of the slideshow
 * **Automatic return** — after a set time without touch the slideshow is back
 * **Weather at the bottom left** — icon, temperature and condition from your own weather items, with more items below
+* **Moon phase with moon symbol** — a moon phase item is shown with its symbol
 * **Clock, date and item values** at the bottom right, caption from the file name
 * **Transitions** — fade, slide, wipe, zoom, random; Ken Burns effect
 * **Blurred background** for pictures that do not fit the screen format, correct orientation (EXIF)
@@ -58,7 +59,7 @@ No rules, no scripts and no extra software on the server are needed.
 
 Install it from the **Add-on Store** (Community Marketplace), or manually:
 
-Download **[org.openhab.binding.photoframe-1.1.0.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.0/org.openhab.binding.photoframe-1.1.0.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
+Download **[org.openhab.binding.photoframe-1.1.1.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.1/org.openhab.binding.photoframe-1.1.1.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
 
 openHAB loads the bundle automatically — no restart needed. Check **Settings → Bindings** to confirm it appears.
 
@@ -71,7 +72,7 @@ Add a **Photoframe** thing (see Configuration below). The binding creates the fo
 ### 3. Install the widget
 
 1. Open **Developer Tools → Widgets** in the MainUI
-2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.0/photoframe_card.yaml)**
+2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.1/photoframe_card.yaml)**
 3. Save
 
 ### 4. Create the full-screen page
@@ -258,6 +259,9 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Changelog
 
+### Version 1.1.1
+- added: a moon phase item is shown with its moon symbol
+
 ### Version 1.1.0
 - fixed: the slideshow address of things in text files changed with every restart
 - fixed: large pictures needed too much memory
@@ -299,7 +303,7 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Resources
 
-https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.0/org.openhab.binding.photoframe-1.1.0.jar
+https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.1/org.openhab.binding.photoframe-1.1.1.jar
 
 Source code: https://github.com/pierrecinema/openhab-binding-photoframe
 

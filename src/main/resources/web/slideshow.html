@@ -42,6 +42,9 @@
   #weatherItems span { margin-right: 1.2em; white-space: nowrap; }
   #weatherItems small { opacity: 0.75; margin-right: 0.35em; }
   #weatherItems img { height: 1.6em; vertical-align: middle; }
+  #items .symbol, #weatherItems .symbol { display: inline-block; font-size: 1.5em; line-height: 0; vertical-align: middle; position: relative; top: calc(-0.38em + 4px); margin-right: 0.3em; }
+  /* A first symbol stands in the column of the weather icon, its text below the temperature */
+  #left.has-icon #weatherItems span:first-child .symbol { width: 8vw; width: clamp(48px, 8vw, 112px); margin-right: 1.2vw; text-align: center; }
   #caption { font-size: 2.6vw; font-size: clamp(16px, 2.6vw, 34px); font-weight: 500; }
   #info { text-align: right; }
   #clock { font-size: 6vw; font-size: clamp(28px, 6vw, 80px); font-weight: 300; line-height: 1; }
@@ -336,6 +339,13 @@
         picture.src = it.image;
         span.appendChild(picture);
       } else {
+        if (it.symbol) {
+          var symbol = document.createElement('i');
+          symbol.className = 'symbol';
+          symbol.style.fontStyle = 'normal';
+          symbol.textContent = it.symbol;
+          span.appendChild(symbol);
+        }
         if (it.label) { var l = document.createElement('small'); l.textContent = it.label; span.appendChild(l); }
         span.appendChild(document.createTextNode(it.value));
       }
@@ -348,6 +358,7 @@
     var icon = $('weatherIcon');
     if (w.icon && icon.getAttribute('src') !== w.icon) { icon.src = w.icon; }
     icon.classList.toggle('on', !!w.icon);
+    $('left').classList.toggle('has-icon', !!w.icon);
     $('weatherTemp').textContent = w.temperature || '';
     $('weatherText').textContent = w.text || '';
     var hasWeather = !!(w.icon || w.temperature || w.text);

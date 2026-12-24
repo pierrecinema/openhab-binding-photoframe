@@ -111,4 +111,15 @@ class OverlayItemsTest {
             helper.unsetTransformationService(reference);
         }
     }
+
+    @Test
+    void moonPhaseGetsItsSymbol() {
+        List<StateOption> moon = List.of(new StateOption("WAXING_CRESCENT", "Zunehmende Sichel"),
+                new StateOption("FULL", "Vollmond"));
+
+        assertEquals("🌕", PhotoFrameHandler.moonSymbol(new StringType("FULL"), moon));
+        assertEquals("🌖", PhotoFrameHandler.moonSymbol(new StringType("WANING_GIBBOUS"), List.of()));
+        assertNull(PhotoFrameHandler.moonSymbol(new StringType("FULL"), List.of()), "a full tank is not a full moon");
+        assertNull(PhotoFrameHandler.moonSymbol(new DecimalType(21), moon));
+    }
 }

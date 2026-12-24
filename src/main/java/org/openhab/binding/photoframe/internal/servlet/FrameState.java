@@ -67,6 +67,8 @@ public class FrameState {
         public String value;
         /** Picture of an image item as data address, instead of a text value. */
         public @Nullable String image;
+        /** Sign in front of the value, e.g. the moon phase. */
+        public @Nullable String symbol;
 
         public Overlay(String label, String value) {
             this.label = label;

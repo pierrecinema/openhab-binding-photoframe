@@ -16,7 +16,7 @@ Everything runs inside the binding: no scripts, no ImageMagick, no cron jobs, no
 - Pictures from a local folder or a shared Dropbox folder
 - Transitions (fade, slide, wipe, zoom), Ken Burns effect
 - Blurred background for pictures that do not fit the screen format, correct orientation (EXIF)
-- Overlays: clock, date, weather with icon, item values such as temperatures, caption from the file name
+- Overlays: clock, date, weather with icon, item values such as temperatures, moon phase with moon symbol, caption from the file name
 - Night mode: black screen, dimmed pictures, or black with a dimmed clock
 - All screens show the same picture; play, pause, next and previous from openHAB
 - A tap opens openHAB on top of the slideshow, or another app, and the slideshow returns by itself

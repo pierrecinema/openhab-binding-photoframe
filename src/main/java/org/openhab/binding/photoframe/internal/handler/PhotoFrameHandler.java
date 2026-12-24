@@ -481,6 +481,13 @@ public class PhotoFrameHandler extends BaseThingHandler implements FrameEndpoint
             if (image != null) {
                 return new FrameState.Overlay(image);
             }
+            String symbol = moonSymbol(item);
+            if (symbol != null) {
+                // The symbol says what it is, so the label is left out
+                FrameState.Overlay overlay = new FrameState.Overlay("", format(item));
+                overlay.symbol = symbol;
+                return overlay;
+            }
             String label = item.getLabel();
             return new FrameState.Overlay(label != null ? label : itemName, format(item));
         } catch (ItemNotFoundException e) {
@@ -538,6 +545,29 @@ public class PhotoFrameHandler extends BaseThingHandler implements FrameEndpoint
             }
         }
         return null;
+    }
+
+    /** Phase names of the Astro binding with their symbol. */
+    private static final Map<String, String> MOON_SYMBOLS = Map.of("NEW", "🌑", "WAXING_CRESCENT", "🌒",
+            "FIRST_QUARTER", "🌓", "WAXING_GIBBOUS", "🌔", "FULL", "🌕", "WANING_GIBBOUS", "🌖", "LAST_QUARTER", "🌗",
+            "WANING_CRESCENT", "🌘");
+
+    /**
+     * Returns the symbol of a moon phase, null for other states. NEW and FULL are also used by other items, so for
+     * them the options of the item have to be those of a moon phase.
+     */
+    static @Nullable String moonSymbol(State state, List<StateOption> options) {
+        String value = state.toString();
+        if (("NEW".equals(value) || "FULL".equals(value))
+                && options.stream().noneMatch(o -> "WAXING_CRESCENT".equals(o.getValue()))) {
+            return null;
+        }
+        return MOON_SYMBOLS.get(value);
+    }
+
+    private static @Nullable String moonSymbol(Item item) {
+        StateDescription description = item.getStateDescription();
+        return moonSymbol(item.getState(), description != null ? description.getOptions() : List.of());
     }
 
     private static String format(Item item) {
