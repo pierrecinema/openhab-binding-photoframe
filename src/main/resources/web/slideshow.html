@@ -445,6 +445,19 @@
   function appAddress() {
     try { return $('appFrame').contentWindow.location.href; } catch (e) { return null; }
   }
+  // Chosen pages stay open, the slideshow does not return while one of them is shown
+  function isKeptOpen() {
+    var pages = (state && state.settings.keepOpenPages) || [];
+    var current = appAddress();
+    if (!current) { return false; }
+    var a = document.createElement('a');
+    a.href = current;
+    var path = a.pathname.replace(/\/+$/, '');
+    return pages.some(function (page) {
+      if (page.indexOf('?') >= 0) { return (a.pathname + a.search).indexOf(page) === 0; }
+      return page.replace(/\/+$/, '') === path;
+    });
+  }
   function loadApp(url) {
     appStart = null;
     $('appFrame').src = url;
@@ -508,6 +521,8 @@
   });
   setInterval(function () {
     var seconds = returnSeconds();
+    // Leaving such a page starts the idle time anew
+    if (appOpen && isKeptOpen()) { appActivity(); }
     if (appOpen && seconds > 0 && Date.now() - appLastActivity > seconds * 1000) { closeApp(); }
   }, 1000);
 

@@ -12,6 +12,9 @@
  */
 package org.openhab.binding.photoframe.internal.config;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
@@ -48,6 +51,7 @@ public class FrameConfiguration {
     public String tapUrl = "";
     /** Seconds without touch after which a page opened on tap closes again, 0 = stays open. */
     public int returnSeconds = 120;
+    public List<String> keepOpenPages = new ArrayList<>();
     /** Address of openHAB as seen from the screens, e.g. http://192.168.1.10:8080; empty detects it. */
     public String baseUrl = "";
     public int cacheSizeMb = 500;

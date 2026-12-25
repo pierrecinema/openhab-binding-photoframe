@@ -6,11 +6,11 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 
 **Coming soon:** Nextcloud, Dropbox login and Google Drive support.
 
-> **New in 1.1.0:** many corrections. The slideshow address stays the same after a restart, also for things in text files, large pictures need much less memory, and a stuck Dropbox download no longer blocks the frame. To update, replace the JAR in the `addons` folder.
+> **New in 1.2.0:** chosen pages, e.g. your music page, can stay open: the slideshow does not return while they are shown. To update, replace the JAR in the `addons` folder.
 
-**Status:** Version 1.1, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
+**Status:** Version 1.2, runs on openHAB 5.0 and later including 5.3, tested on 5.2.1 and 5.3.0. Support: please reply in this thread or open a [GitHub issue](https://github.com/pierrecinema/openhab-binding-photoframe/issues).
 
-## Features (v1.1.1)
+## Features (v1.2.0)
 
 * **Works in the openHAB apps** on Android and iOS and in any browser, no kiosk app needed
 * **Runs on openHAB 5.0 to 5.3** — one JAR for all openHAB 5.x versions
@@ -18,6 +18,7 @@ Stay in your app. Pictures from a folder run as a full-screen slideshow right wh
 * **Pictures from a local folder or a shared Dropbox folder**
 * **Tap opens the page you choose** — pick a Main UI page or sitemap from a list, no address needed; it opens on top of the slideshow
 * **Automatic return** — after a set time without touch the slideshow is back
+* **Keep pages open** — the slideshow does not return over pages you choose, e.g. your music page
 * **Weather at the bottom left** — icon, temperature and condition from your own weather items, with more items below
 * **Moon phase with moon symbol** — a moon phase item is shown with its symbol
 * **Clock, date and item values** at the bottom right, caption from the file name
@@ -59,7 +60,7 @@ No rules, no scripts and no extra software on the server are needed.
 
 Install it from the **Add-on Store** (Community Marketplace), or manually:
 
-Download **[org.openhab.binding.photoframe-1.1.1.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.1/org.openhab.binding.photoframe-1.1.1.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
+Download **[org.openhab.binding.photoframe-1.2.0.jar](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.2.0/org.openhab.binding.photoframe-1.2.0.jar)** and copy it to your openHAB `addons/` folder. Remove older versions of the JAR first.
 
 openHAB loads the bundle automatically — no restart needed. Check **Settings → Bindings** to confirm it appears.
 
@@ -72,7 +73,7 @@ Add a **Photoframe** thing (see Configuration below). The binding creates the fo
 ### 3. Install the widget
 
 1. Open **Developer Tools → Widgets** in the MainUI
-2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.1/photoframe_card.yaml)**
+2. Click **+** and paste the content of **[photoframe_card.yaml](https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.2.0/photoframe_card.yaml)**
 3. Save
 
 ### 4. Create the full-screen page
@@ -170,6 +171,7 @@ Thing photoframe:frame:living "Photoframe Living Room" [
 | `maxSize` | advanced | Longest side of the pictures sent to the screen (640 to 4096), default 1920 |
 | `tapUrl` | advanced | Any address opened by a tap, also app addresses such as `openhab://`; `tapPage` takes priority |
 | `returnSeconds` | advanced | Seconds without touch until the slideshow returns, 0 keeps the page open, default 120 |
+| `keepOpenPages` | advanced | Main UI pages over which the slideshow does not return, several possible |
 | `baseUrl` | advanced | Address of openHAB as seen from the screens, empty detects it |
 | `cacheSizeMb` | advanced | Size of the picture cache, default 500 |
 
@@ -179,7 +181,7 @@ Set `baseUrl`, e.g. `http://192.168.1.10:8080`, or set the primary address in **
 
 ### Tap and return
 
-A tap opens the page from `tapPage` in full screen on top of the slideshow. The ✕ at the bottom left returns at once and disappears after 6 seconds, so it does not cover openHAB. Without touch the slideshow comes back after `returnSeconds`.
+A tap opens the page from `tapPage` in full screen on top of the slideshow. The ✕ at the bottom left returns at once and disappears after 6 seconds, so it does not cover openHAB. Without touch the slideshow comes back after `returnSeconds`, except over a page chosen in `keepOpenPages`.
 
 `&tap=` and `&return=` in an address override the thing for one screen. If a screen should use `tapPage`, there must be no `&tap=` in its address.
 
@@ -259,6 +261,9 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Changelog
 
+### Version 1.2.0
+- added: `keepOpenPages`, chosen pages stay open and the slideshow does not return over them
+
 ### Version 1.1.1
 - added: a moon phase item is shown with its moon symbol
 
@@ -303,7 +308,7 @@ Rule actions: `next()`, `previous()`, `pause()`, `play()`, `refresh()`, `newToke
 
 ## Resources
 
-https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.1.1/org.openhab.binding.photoframe-1.1.1.jar
+https://github.com/pierrecinema/openhab-binding-photoframe/releases/download/v1.2.0/org.openhab.binding.photoframe-1.2.0.jar
 
 Source code: https://github.com/pierrecinema/openhab-binding-photoframe
 

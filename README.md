@@ -115,6 +115,7 @@ Supported picture formats: JPEG, PNG, GIF and BMP, up to 60 MB per file. Subfold
 | `maxSize`           | integer | Longest side of the pictures sent to the screen (640 to 4096)               | 1920     | no       | yes      |
 | `tapPage`           | text    | Main UI page or sitemap opened on top of the slideshow by a tap, chosen from a list; takes priority over `tapUrl` | (empty) | no | no |
 | `tapUrl`            | text    | Address opened by a tap, empty switches to full screen                      | (empty)  | no       | yes      |
+| `keepOpenPages`     | text    | Main UI pages over which the slideshow does not return (several possible) | none | no | yes |
 | `returnSeconds`     | integer | Seconds without touch until the slideshow returns over an openHAB page, 0 keeps the page open | 120 | no | yes |
 | `baseUrl`           | text    | Address of openHAB as seen from the screens, empty detects it               | (empty)  | no       | yes      |
 | `cacheSizeMb`       | integer | Size of the picture cache                                                   | 500      | no       | yes      |

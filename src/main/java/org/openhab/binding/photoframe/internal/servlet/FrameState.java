@@ -60,6 +60,7 @@ public class FrameState {
         public String nightMode = "OFF";
         public @Nullable String tapUrl;
         public int returnSeconds;
+        public List<String> keepOpenPages = List.of();
     }
 
     public static class Overlay {

@@ -46,6 +46,7 @@ public class PageOptionProvider implements ConfigOptionProvider {
 
     private static final String THING_CONFIG_URI = "thing-type:photoframe:frame";
     private static final String TAP_PAGE_PARAMETER = "tapPage";
+    private static final String KEEP_OPEN_PARAMETER = "keepOpenPages";
     private static final String PAGE_NAMESPACE = "ui:page";
     private static final String OVERVIEW_UID = "overview";
 
@@ -65,7 +66,8 @@ public class PageOptionProvider implements ConfigOptionProvider {
     @Override
     public @Nullable Collection<ParameterOption> getParameterOptions(URI uri, String param, @Nullable String context,
             @Nullable Locale locale) {
-        if (!THING_CONFIG_URI.equals(uri.toString()) || !TAP_PAGE_PARAMETER.equals(param)) {
+        if (!THING_CONFIG_URI.equals(uri.toString())
+                || !(TAP_PAGE_PARAMETER.equals(param) || KEEP_OPEN_PARAMETER.equals(param))) {
             return null;
         }
         List<ParameterOption> options = pageOptions(registryFactory.getRegistry(PAGE_NAMESPACE).getAll());

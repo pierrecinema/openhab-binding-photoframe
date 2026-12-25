@@ -140,6 +140,11 @@
 				<default>120</default>
 				<advanced>true</advanced>
 			</parameter>
+			<parameter name="keepOpenPages" type="text" multiple="true" groupName="slideshow">
+				<label>Keep These Pages Open</label>
+				<description>While one of these pages is shown over the slideshow, the slideshow does not return.</description>
+				<advanced>true</advanced>
+			</parameter>
 			<parameter name="baseUrl" type="text" groupName="slideshow">
 				<context>url</context>
 				<label>openHAB Address</label>

@@ -441,6 +441,7 @@ public class PhotoFrameHandler extends BaseThingHandler implements FrameEndpoint
         String tapTarget = config.tapPage.isBlank() ? config.tapUrl : config.tapPage;
         state.settings.tapUrl = tapTarget.isBlank() ? null : tapTarget.trim();
         state.settings.returnSeconds = Math.max(0, config.returnSeconds);
+        state.settings.keepOpenPages = List.copyOf(config.keepOpenPages);
         state.overlay = overlayValues(CONFIG_OVERLAY_ITEMS);
         state.weatherItems = overlayValues(CONFIG_WEATHER_ITEMS);
         state.weather = weatherValues();
